@@ -1,0 +1,601 @@
+{
+  "name": "Daily AI Tech News to Telegram Using RSS and Gemini",
+  "nodes": [
+    {
+      "parameters": {
+        "fieldToSplitOut": "rss",
+        "options": {}
+      },
+      "id": "5cc6bfe1-dbaa-4196-ac52-27e3d5b7e91d",
+      "name": "Split Out",
+      "type": "n8n-nodes-base.splitOut",
+      "position": [1380,400],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-004",
+        "options": {}
+      },
+      "id": "c696de41-aeb1-4e2c-9e7e-8b04f7800bdb",
+      "name": "Embeddings Google Gemini",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "position": [1920,600],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "=# {{ $json.title }}\n{{ $json.content }}",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "title",
+                "value": "={{ $json.title }}"
+              },
+              {
+                "name": "createDate",
+                "value": "={{ $now.toISO() }}"
+              },
+              {
+                "name": "publishDate",
+                "value": "={{ $json.date }}"
+              },
+              {
+                "name": "link",
+                "value": "={{ $json.link }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "4b127a8f-14b3-4a0e-86f6-3157c59bc09c",
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "position": [2080,560],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "chunkSize": 3000,
+        "options": {}
+      },
+      "id": "c32d87cd-28ee-4b28-ad53-43320169b6df",
+      "name": "Recursive Character Text Splitter",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "position": [2220,700],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "model": "gemini-1.5-flash",
+        "options": {}
+      },
+      "id": "c912148b-1142-4713-9769-1588ff308c62",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "position": [1360,1220],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{}]
+        }
+      },
+      "id": "ba7aef6b-efec-4c35-a9d6-b2b8afb6b6c4",
+      "name": "Get Articles Daily",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [940,400],
+      "typeVersion": 1.2
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24,
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "0827bf1b-1322-4e4a-8c5b-0da90382b202",
+      "name": "Send Daily Summary",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [920,1060],
+      "typeVersion": 1.2
+    },
+    {
+      "parameters": {
+        "content": "## 1. Save news in a vector store (runs daily)",
+        "height": 600,
+        "width": 1560,
+        "color": 7
+      },
+      "id": "b1625ec0-fd2f-4098-ba79-1f522123cb86",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [860,240],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## 2. Send daily summary to Telegram",
+        "height": 580,
+        "width": 1380,
+        "color": 7
+      },
+      "id": "7edbdba1-43ac-4754-91ae-d506ee38e8ff",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [860,900],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Summarize the most relevant tech news published in the past 24 hours. Today is {{ $now }}. Format the response for Telegram messaging with proper markdown formatting.",
+        "options": {
+          "systemMessage": "=Write in clear, concise, and easy-to-understand English, as if curating a daily tech news digest for Telegram.\n\nPrioritize stories related to the following topics: {{ $json.Interests }}.\nIf those topics aren't present, choose the most impactful, widely reported, and noteworthy tech events from the past 24 hours.\n\nFor each news item:\n\n• Provide a short, informative summary (1–2 sentences max)\n• Include the article title in *bold* and a direct link\n• Use bullet points for better readability\n• Keep the total message under 4000 characters to fit Telegram limits\n\nInclude exactly {{ $json['Number of news items to include'] }} distinct news items.\nMaintain a tone that's friendly and conversational, perfect for daily consumption.\n\nStart with a greeting like \"📱 *Daily Tech Digest - [Current Date]*\" and end with a tech emoji."
+        }
+      },
+      "id": "e166715b-f579-4d22-bf2f-9318e4e86f2a",
+      "name": "News reader AI",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [1380,1000],
+      "typeVersion": 1.9
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_CHAT_ID",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "c88c6c60-493e-41cf-b08d-3eef48e7cbc4",
+      "name": "Send to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "position": [1740,1000],
+      "typeVersion": 1.2
+    },
+    {
+      "parameters": {
+        "content": "### Edit this:",
+        "height": 240,
+        "width": 220,
+        "color": 3
+      },
+      "id": "3f90c79c-a04d-4537-b426-33900acfcb8a",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [1080,1000],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "018882ca-37c3-45af-944f-2081b0605065",
+              "name": "Interests",
+              "type": "string",
+              "value": "AI, games, gadgets, mobile technology"
+            },
+            {
+              "id": "4cfdafc1-47a4-41cc-9eb8-72880ea34511",
+              "name": "Number of news items to include",
+              "type": "string",
+              "value": "5"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "de315b7c-065c-45a7-be50-5d7a4eedeeaf",
+      "name": "Your topics of interest",
+      "type": "n8n-nodes-base.set",
+      "position": [1140,1060],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": "news_store_key"
+      },
+      "id": "8a1d6ac3-6fda-4916-a021-3d5db7d413e0",
+      "name": "Store News Articles",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "position": [2040,400],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b8c00469-890b-4b5b-8e2e-2ad9ec2d0815",
+              "name": "rss",
+              "type": "array",
+              "value": "=[\n  \"https://www.engadget.com/rss.xml\",\n  \"https://feeds.arstechnica.com/arstechnica/index\",\n  \"https://www.theverge.com/rss/index.xml\",\n  \"https://www.wired.com/feed/rss\",\n  \"https://www.technologyreview.com/topnews.rss\",\n  \"https://techcrunch.com/feed/\"\n]"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b7fd5c59-3ed7-4706-bdd7-a62c62cd65af",
+      "name": "Set Tech News RSS Feeds",
+      "type": "n8n-nodes-base.set",
+      "position": [1160,400],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.rss }}",
+        "options": {
+          "ignoreSSL": false
+        }
+      },
+      "id": "77f5f3bc-8ecd-481a-a570-6e49e4fda01b",
+      "name": "Read RSS News Feeds",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "position": [1600,400],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolName": "get_news",
+        "toolDescription": "Call this tool to get the latest news articles from the past 24 hours.",
+        "memoryKey": "news_store_key",
+        "topK": 15
+      },
+      "id": "540f55b3-10d1-4f7e-bbdf-793ae6524fd7",
+      "name": "Get News Articles",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "position": [1500,1200],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-004",
+        "options": {}
+      },
+      "id": "f5e37288-ef4c-41ea-87bd-1e9ee1e9ab0f",
+      "name": "Embeddings Google Gemini2",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "position": [1700,1320],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "### Edit this:",
+        "height": 240,
+        "width": 220,
+        "color": 3
+      },
+      "id": "f6e050de-8dc1-41dd-a18f-225a2f5f68ad",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [1100,340],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "\n## Daily AI Tech News to Telegram\n\nThis workflow fetches news via [RSS feeds](https://en.wikipedia.org/wiki/RSS) from selected tech websites, stores them in a vector database and uses an AI agent to send you a daily, personalized tech digest directly to your Telegram chat.\n\n### How it works\n* A **daily scheduled trigger** fetches articles from multiple popular tech RSS feeds like Wired, TechCrunch, and The Verge.\n\n* Fetched articles are:\n  * **Normalized** to extract titles, summaries, and publish dates.\n  * **Converted to vector embeddings** via Google Gemini and stored in memory for fast semantic querying.\n\n* A **daily scheduled trigger** (at 9 AM) activates the AI summarization flow:\n  * The AI is provided with your interests (e.g., *AI, games, gadgets*) and the desired number of items (e.g., 5).\n  * It queries the vector store to retrieve relevant articles from the past 24 hours and summarizes the most newsworthy stories.\n  * The summary is formatted for Telegram with proper markdown and sent to your chat.\n\n### How to use\n1. Connect your **Google Gemini** account to n8n.\n2. Create a **Telegram Bot** using @BotFather and get your bot token.\n3. Get your **Chat ID** by messaging your bot and checking the API.\n4. Customize the list of RSS feeds in the \"Set Tech News RSS Feeds\" node.\n5. Update your interests and number of desired news items in the \"Your Topics of Interest\" node.\n6. Enter your Chat ID in the \"Send to Telegram\" node.\n7. Activate the workflow and receive daily tech updates!\n\n### Requirements\n* **Google Gemini API** credentials (Free tier available)\n* **Telegram Bot Token** and **Chat ID**",
+        "height": 920,
+        "width": 420
+      },
+      "id": "4d773ce7-cbca-4568-bd40-0f9914e835bb",
+      "name": "Sticky Note5",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [380,240],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "### 💡 Customizing this workflow\n\n* **Timing**: Adjust the daily trigger time to match your preferred reading schedule\n* **Sources**: Add or remove RSS feeds based on your interests\n* **Frequency**: Change from daily to multiple times per day or every few hours\n* **Format**: Modify the AI prompt to change the summary style (bullet points, numbered lists, etc.)\n* **Storage**: Replace in-memory vector store with persistent storage for longer retention\n* **Multiple Chats**: Duplicate the Telegram node to send to different chats or groups\n* **Filtering**: Add date filters to only get articles from specific time ranges\n\n",
+        "height": 280,
+        "width": 520,
+        "color": 7
+      },
+      "id": "796c2a13-c168-4bc9-b79b-fc80c31274c1",
+      "name": "Sticky Note6",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [1860,1280],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "### Add your Chat ID:",
+        "height": 240,
+        "width": 220,
+        "color": 3
+      },
+      "id": "4bd264b8-b088-413d-b44b-dae3b7cc3e77",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [1680,940],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e9f27ceb-c5f2-4997-8cb1-67576a7bb337",
+              "name": "title",
+              "type": "string",
+              "value": "={{ $json.title }}"
+            },
+            {
+              "id": "4c4f9417-40f2-4fb0-9976-d09f5984680f",
+              "name": "content",
+              "type": "string",
+              "value": "={{ $json['content:encodedSnippet'] ?? $json.contentSnippet}}"
+            },
+            {
+              "id": "e1986bac-054e-4240-ba50-536dbcd27337",
+              "name": "date",
+              "type": "string",
+              "value": "={{ $json.isoDate}}"
+            },
+            {
+              "id": "9566e23c-ac30-4d66-abbd-889f322688b7",
+              "name": "link",
+              "type": "string",
+              "value": "={{ $json.link }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6d2b402d-22e0-4cc5-a070-8b4169f18a99",
+      "name": "Set and Normalize Fields",
+      "type": "n8n-nodes-base.set",
+      "position": [1820,400],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "waitTime": 5,
+        "options": {}
+      },
+      "id": "wait-rss-feeds",
+      "name": "Wait Between RSS Feeds",
+      "type": "n8n-nodes-base.wait",
+      "position": [1700,500],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "waitTime": 10,
+        "options": {}
+      },
+      "id": "wait-before-embeddings",
+      "name": "Wait Before Embeddings",
+      "type": "n8n-nodes-base.wait",
+      "position": [1800,550],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "waitTime": 15,
+        "options": {}
+      },
+      "id": "wait-before-summary",
+      "name": "Wait Before AI Summary",
+      "type": "n8n-nodes-base.wait",
+      "position": [1300,1100],
+      "typeVersion": 1
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Read RSS News Feeds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "News reader AI": {
+      "main": [
+        [
+          {
+            "node": "Send to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to Telegram": {
+      "main": [
+        []
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Store News Articles",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get News Articles": {
+      "ai_tool": [
+        [
+          {
+            "node": "News reader AI",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "News reader AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini2": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Get News Articles",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Articles Daily": {
+      "main": [
+        [
+          {
+            "node": "Set Tech News RSS Feeds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Store News Articles",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read RSS News Feeds": {
+      "main": [
+        [
+          {
+            "node": "Wait Between RSS Feeds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Between RSS Feeds": {
+      "main": [
+        [
+          {
+            "node": "Set and Normalize Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set and Normalize Fields": {
+      "main": [
+        [
+          {
+            "node": "Wait Before Embeddings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Before Embeddings": {
+      "main": [
+        [
+          {
+            "node": "Store News Articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Daily Summary": {
+      "main": [
+        [
+          {
+            "node": "Your topics of interest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Your topics of interest": {
+      "main": [
+        [
+          {
+            "node": "Wait Before AI Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Before AI Summary": {
+      "main": [
+        [
+          {
+            "node": "News reader AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Tech News RSS Feeds": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "",
+  "meta": {
+    "templateId": "3986",
+    "instanceId": "ecdbb69be5d4635f93add4de40a5b0658e4911e34c2286664d13cd5510eefd98"
+  },
+  "tags": []
+}
